@@ -13,7 +13,7 @@ jobs:
       LOCKED_ASSETS_TARGET: ${{ github.workspace }}/scripts/qualification/locked-assets.targets
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
           cache: true
@@ -29,7 +29,7 @@ jobs:
       - name: Run full test suite with raw coverage
         if: github.event_name != 'pull_request'
         run: dotnet test --solution Cmsify.slnx --configuration Release --no-build --max-parallel-test-modules 1 --minimum-expected-tests 1 "-p:CustomAfterMicrosoftCommonTargets=$LOCKED_ASSETS_TARGET" --coverage --coverage-output-format cobertura --results-directory artifacts/coverage
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
       - name: Pack and qualify the engine as an isolated consumer
