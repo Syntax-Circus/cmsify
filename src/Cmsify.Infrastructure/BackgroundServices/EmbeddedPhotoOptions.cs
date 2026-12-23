@@ -18,6 +18,8 @@ public sealed class EmbeddedPhotoOptions : IEmbeddedPhotoUploadLimits
             : policyId == EmbeddedPhotoPolicy.PngCicpSdrPolicyId ? PngCicpSdrEnabled
             : policyId == EmbeddedPhotoPolicy.JpegSdrBasePolicyId ? JpegSdrBaseEnabled : policyId == PolicyId;
     public string PolicyId { get; set; } = "phone-sdr-webp-v1";
+    /// <summary>Largest source picture, in pixels, accepted by non-PNG policies. Defaults to 24 megapixels; bounded by <see cref="EmbeddedPhotoPolicy.MaximumSupportedPixels"/>. The 8192 pixel edge limit still applies.</summary>
+    public long MaximumPixels { get; set; } = EmbeddedPhotoPolicy.MaxPixels;
     public TimeSpan UploadLeaseDuration { get; set; } = TimeSpan.FromMinutes(2);
     public TimeSpan UploadDeadline { get; set; } = TimeSpan.FromSeconds(90);
     public TimeSpan ProcessingLeaseDuration { get; set; } = TimeSpan.FromSeconds(45);

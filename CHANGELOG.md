@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `EmbeddedPhotoOptions.MaximumPixels`: host-configurable source pixel limit for non-PNG embedded photo policies (default 24,000,000, maximum 100,000,000; the 8192 edge limit and the PNG limit are unchanged). `EmbeddedPhotoPolicy.ValidMetadata` and `ValidateDimensions` take an optional limit.
+
 ## [0.8.27] - 2026-11-28
 
 ### Fixed

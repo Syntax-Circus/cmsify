@@ -67,6 +67,27 @@ public sealed class EmbeddedPhotoRegistrationTests
         Should.Throw<ArgumentException>(() => Services().AddCmsifyEmbeddedPhotos(o => o.MaximumOriginalBytes = limit));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100000001)]
+    public void InvalidPixelLimitRejectsRegistration(long limit)
+    {
+        Should.Throw<ArgumentException>(() => Services().AddCmsifyEmbeddedPhotos(o => o.MaximumPixels = limit));
+    }
+
+    [Fact]
+    public void PixelLimitDefaultsTo24MegapixelsAndIsConfigurable()
+    {
+        var defaults = Services();
+        defaults.AddCmsifyEmbeddedPhotos(_ => { });
+        using (var provider = defaults.BuildServiceProvider())
+            provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<EmbeddedPhotoOptions>>().Value.MaximumPixels.ShouldBe(24_000_000L);
+        var services = Services();
+        services.AddCmsifyEmbeddedPhotos(o => o.MaximumPixels = 48_000_000);
+        using var configured = services.BuildServiceProvider();
+        configured.GetRequiredService<Microsoft.Extensions.Options.IOptions<EmbeddedPhotoOptions>>().Value.MaximumPixels.ShouldBe(48_000_000L);
+    }
+
     [Fact]
     public void OriginalLimitIsSnapshottedAndChangedRegistrationRejects()
     {
