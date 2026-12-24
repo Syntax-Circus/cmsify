@@ -14,14 +14,17 @@ public static class EmbeddedPhotoPolicy
     public const string JpegSdrBasePolicyId = "jpeg-sdr-base-webp-v1";
     public const string JpegSdrBaseVersion = "apple-jpeg-sdr-base-q8-srgb-strip-v1";
     public const long PngMaxPixels = 30_000_000;
+    /// <summary>Ceiling for a host-configured pixel limit; keeps decode memory bounded whatever a host sets.</summary>
+    public const long MaximumSupportedPixels = 100_000_000;
+    public static bool ValidPixelLimit(long value) => value > 0 && value <= MaximumSupportedPixels;
     private static readonly IReadOnlyList<EmbeddedPhotoVariantRequirement> PngVariants = Array.AsReadOnly(
         new[] { new EmbeddedPhotoVariantRequirement("320", 320, 85), new("640", 640, 85), new("1280", 1280, 85), new("4096", 4096, 85) });
     // Unknown/custom policy IDs retain the historical contract. Only this explicit opt-in changes it.
     public static IReadOnlyList<EmbeddedPhotoVariantRequirement> VariantsFor(string policyId) =>
         policyId is PngNormalizationPolicyId or PngCicpSdrPolicyId ? PngVariants : RequiredVariants;
     public static bool IsVariantKey(string key) => PngVariants.Any(x => x.VariantKey == key);
-    public static bool ValidMetadata(EmbeddedPhotoSourceMetadata source, string policyId) =>
-        ValidateDimensions(source.Width, source.Height, policyId) && source.BitDepth == 8 &&
+    public static bool ValidMetadata(EmbeddedPhotoSourceMetadata source, string policyId, long? maxPixels = null) =>
+        ValidateDimensions(source.Width, source.Height, policyId, maxPixels) && source.BitDepth == 8 &&
         !string.IsNullOrWhiteSpace(source.ColorDescription) && source.ColorDescription.Length <= 256 &&
         (policyId is PngNormalizationPolicyId or PngCicpSdrPolicyId
             ? source.Format == "PNG" && source.ColorDescription == "sRGB" && !source.UsedSdrBase &&
@@ -31,9 +34,10 @@ public static class EmbeddedPhotoPolicy
                 ? source.Format == "JPEG" && source.ColorDescription == "sRGB" && source.UsedSdrBase && !source.HasAlpha &&
                   source.Conversion is { Version: JpegSdrBaseVersion, OriginalBitDepth: 8 }
                 : source.Format is "JPEG" or "PNG" or "WebP" or "HEIC" && source.Conversion is null);
-    public static bool ValidateDimensions(int width, int height, string policyId) =>
+    /// <summary>PNG policies keep their own limit; every other policy uses <paramref name="maxPixels"/> (default <see cref="MaxPixels"/>).</summary>
+    public static bool ValidateDimensions(int width, int height, string policyId, long? maxPixels = null) =>
         width > 0 && height > 0 && width <= MaxEdge && height <= MaxEdge &&
-        (long)width * height <= (policyId is PngNormalizationPolicyId or PngCicpSdrPolicyId ? PngMaxPixels : MaxPixels);
+        (long)width * height <= (policyId is PngNormalizationPolicyId or PngCicpSdrPolicyId ? PngMaxPixels : maxPixels ?? MaxPixels);
     public const string WebpContentType = "image/webp";
     public const int Quality = 80;
     public const int AutomaticAttempts = 3;

@@ -38,7 +38,7 @@ public sealed class EmbeddedPhotoProcessingProcessor(EmbeddedPhotoProcessingRepo
             }
             if (result.Value is null) throw new PhotoByteValidationException(EmbeddedPhotoErrors.InvalidCandidate);
             await using var candidate = result.Value;
-            ValidateCandidate(candidate, lease.Instructions, lease.PolicyId);
+            ValidateCandidate(candidate, lease.Instructions, lease.PolicyId, options.Value.MaximumPixels);
             if (!await repository.ReserveVariantsAsync(lease, cancellationToken)) return true;
             var stored = new List<StoredPhotoVariant>();
             foreach (var requirement in EmbeddedPhotoPolicy.VariantsFor(lease.PolicyId))
@@ -83,11 +83,11 @@ public sealed class EmbeddedPhotoProcessingProcessor(EmbeddedPhotoProcessingRepo
             !string.Equals(bounded.CompleteHash(), lease.SourceSha256, StringComparison.OrdinalIgnoreCase))
             throw new PhotoByteValidationException(EmbeddedPhotoErrors.Corrupt);
     }
-    private static void ValidateCandidate(EmbeddedPhotoCandidate candidate, EmbeddedPhotoInstructions instructions, string policyId)
+    private static void ValidateCandidate(EmbeddedPhotoCandidate candidate, EmbeddedPhotoInstructions instructions, string policyId, long maxPixels)
     {
         var source = candidate.Metadata;
         var requirements = EmbeddedPhotoPolicy.VariantsFor(policyId);
-        if (source is null || !EmbeddedPhotoPolicy.ValidMetadata(source, policyId) ||
+        if (source is null || !EmbeddedPhotoPolicy.ValidMetadata(source, policyId, maxPixels) ||
             candidate.Variants.Count != requirements.Count)
             throw new PhotoByteValidationException(EmbeddedPhotoErrors.InvalidCandidate);
         var dimensions = instructions.QuarterTurnsClockwise % 2 == 0 ? (source.Width, source.Height) : (source.Height, source.Width);

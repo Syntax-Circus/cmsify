@@ -366,3 +366,15 @@ and resource controls. Cmsify validates candidate/manifest/storage contracts,
 not compressed pixels or the truth of a host's color-conversion claim.
 See [local implementation evidence](execution/png-cicp-sdr-policy.md). No HTTP
 or generated SDK contract changes are included.
+
+### Configurable source pixel limit (unreleased)
+
+`EmbeddedPhotoOptions.MaximumPixels` sets the largest source picture, in pixels,
+that non-PNG policies accept when a processed candidate is validated. It defaults to
+24,000,000 (24 MP, the previous fixed value) and may be configured from 1 through
+`EmbeddedPhotoPolicy.MaximumSupportedPixels` (100,000,000). Registration snapshots the
+value, rejects out-of-range or conflicting registrations, and readiness reports
+`pixel-limit-invalid`. The 8192 pixel edge limit and the PNG policies' own 30 MP limit
+are unchanged. Decoder memory and time at the chosen size remain the host's
+qualification: the host decoder must accept the same size, and its resource limits
+must hold.

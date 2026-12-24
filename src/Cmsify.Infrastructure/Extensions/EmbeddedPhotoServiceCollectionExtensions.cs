@@ -20,7 +20,7 @@ public static class EmbeddedPhotoServiceCollectionExtensions
         if (provider is null) throw new InvalidOperationException("Register Cmsify infrastructure before embedded photos.");
         if (provider != "Npgsql.EntityFrameworkCore.PostgreSQL") throw new NotSupportedException("Embedded photos require PostgreSQL.");
         var settings = new EmbeddedPhotoOptions(); configure(settings);
-        if (!EmbeddedPhotoPolicy.ValidOriginalLimit(settings.MaximumOriginalBytes) || string.IsNullOrWhiteSpace(settings.PolicyId) || settings.PolicyId.Length > 100 ||
+        if (!EmbeddedPhotoPolicy.ValidOriginalLimit(settings.MaximumOriginalBytes) || !EmbeddedPhotoPolicy.ValidPixelLimit(settings.MaximumPixels) || string.IsNullOrWhiteSpace(settings.PolicyId) || settings.PolicyId.Length > 100 ||
             settings.UploadDeadline <= TimeSpan.Zero ||
             settings.UploadLeaseDuration <= settings.UploadDeadline || settings.UploadLeaseDuration > EmbeddedPhotoOptions.MaxUploadLease ||
             settings.ProcessingLeaseDuration <= TimeSpan.FromSeconds(EmbeddedPhotoPolicy.DeadlineSeconds) ||
@@ -28,7 +28,7 @@ public static class EmbeddedPhotoServiceCollectionExtensions
             settings.ProcessingEnabled && !settings.Enabled || settings.UploadOnlyEnabled && !settings.Enabled)
             throw new ArgumentException("Invalid embedded photo options.", nameof(configure));
         var snapshot = new Registration(settings.Enabled, settings.ProcessingEnabled, settings.UploadOnlyEnabled, settings.PolicyId, settings.UploadLeaseDuration,
-            settings.UploadDeadline, settings.ProcessingLeaseDuration, settings.PollInterval, settings.MaximumOriginalBytes, settings.PngNormalizationEnabled, settings.JpegSdrBaseEnabled, settings.PngCicpSdrEnabled);
+            settings.UploadDeadline, settings.ProcessingLeaseDuration, settings.PollInterval, settings.MaximumOriginalBytes, settings.PngNormalizationEnabled, settings.JpegSdrBaseEnabled, settings.PngCicpSdrEnabled, settings.MaximumPixels);
         var previous = services.FirstOrDefault(x => x.ServiceType == typeof(Registration))?.ImplementationInstance as Registration;
         if (previous is not null)
         {
@@ -45,6 +45,7 @@ public static class EmbeddedPhotoServiceCollectionExtensions
             o.PngCicpSdrEnabled = snapshot.PngCicpSdrEnabled;
             o.JpegSdrBaseEnabled = snapshot.JpegSdrBaseEnabled;
             o.MaximumOriginalBytes = snapshot.MaximumOriginalBytes;
+            o.MaximumPixels = snapshot.MaximumPixels;
             o.UploadLeaseDuration = snapshot.UploadLease; o.UploadDeadline = snapshot.UploadDeadline;
             o.ProcessingLeaseDuration = snapshot.ProcessingLease; o.PollInterval = snapshot.Poll;
         });
@@ -84,7 +85,7 @@ public static class EmbeddedPhotoServiceCollectionExtensions
     }
 
     private sealed record Registration(bool Enabled, bool ProcessingEnabled, bool UploadOnlyEnabled, string PolicyId, TimeSpan UploadLease,
-        TimeSpan UploadDeadline, TimeSpan ProcessingLease, TimeSpan Poll, long MaximumOriginalBytes, bool PngNormalizationEnabled, bool JpegSdrBaseEnabled, bool PngCicpSdrEnabled);
+        TimeSpan UploadDeadline, TimeSpan ProcessingLease, TimeSpan Poll, long MaximumOriginalBytes, bool PngNormalizationEnabled, bool JpegSdrBaseEnabled, bool PngCicpSdrEnabled, long MaximumPixels);
     private sealed class DeniedAuthorization : IEmbeddedPhotoAuthorizationService
     {
         public Task<bool> CanExecuteAsync(EmbeddedPhotoOperation operation, CancellationToken ct) => Task.FromResult(false);
