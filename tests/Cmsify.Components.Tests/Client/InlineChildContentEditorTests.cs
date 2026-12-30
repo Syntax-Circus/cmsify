@@ -213,7 +213,7 @@ public sealed class InlineChildContentEditorTests : BunitContext
     }
 
     [Fact]
-    public void RemovingANeverSavedInstanceRemovesItOutrightWhileRemovingAPersistedInstanceMarksItForDeletion()
+    public async Task RemovingANeverSavedInstanceRemovesItOutrightWhileRemovingAPersistedInstanceMarksItForDeletion()
     {
         var workspaceId = Guid.NewGuid();
         var templateId = Guid.NewGuid();
@@ -239,7 +239,8 @@ public sealed class InlineChildContentEditorTests : BunitContext
             .Add(p => p.InstancesChanged, EventCallback.Factory.Create<IList<InlineChildInstance>>(this, v => changed = v)));
 
         cut.WaitForState(() => cut.FindAll(".cmsify-component-remove-button").Count > 0);
-        cut.Find(".cmsify-component-remove-button").Click();
+        // Find and click in one dispatched step: the template load can still re-render between them and retire the handler.
+        await cut.InvokeAsync(() => cut.Find(".cmsify-component-remove-button").ClickAsync(new()));
 
         cut.WaitForState(() => changed is not null);
         changed.ShouldNotBeNull();
@@ -248,7 +249,7 @@ public sealed class InlineChildContentEditorTests : BunitContext
         var persisted = new InlineChildInstance { TemplateId = templateId, ContentItemId = Guid.NewGuid() };
         cut.Render(parameters => parameters.Add(p => p.Instances, new List<InlineChildInstance> { persisted }));
         cut.WaitForState(() => cut.FindAll(".cmsify-component-remove-button").Count > 0);
-        cut.Find(".cmsify-component-remove-button").Click();
+        await cut.InvokeAsync(() => cut.Find(".cmsify-component-remove-button").ClickAsync(new()));
 
         cut.WaitForState(() => persisted.MarkedForDeletion);
         persisted.MarkedForDeletion.ShouldBeTrue();

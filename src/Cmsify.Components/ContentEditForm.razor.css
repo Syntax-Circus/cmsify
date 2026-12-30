@@ -41,6 +41,11 @@
     color: var(--cmsify-color-danger, #dc3545);
 }
 
+.cmsify-form-loading {
+    font-family: var(--cmsify-font-family, inherit);
+    color: var(--cmsify-color-muted, #6c757d);
+}
+
 .cmsify-form-metadata {
     margin-top: var(--cmsify-spacing-md, 0.75rem);
     padding-top: var(--cmsify-spacing-md, 0.75rem);
