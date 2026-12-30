@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Security
+
+- Updated the Microsoft.AspNetCore and Microsoft.Extensions packages to 10.0.16, and pinned `Microsoft.Extensions.Validation` and `Microsoft.Bcl.Cryptography` to 10.0.16, for GHSA-rqwp-67g9-2w53 and GHSA-jhxf-6qff-p2jg. Hosts that pin older `Microsoft.Extensions.*` versions need to raise them to at least 10.0.16.
+
 ## [0.8.29] - 2026-12-30
 
 ### Added
