@@ -6,6 +6,8 @@
     {
         <div class="cmsify-form-error">@Error</div>
     }
+    @if (Ready)
+    {
     <div class="cmsify-form-fields">
         @foreach (var field in TemplateVersion.Fields.OrderBy(f => f.Order))
         {
@@ -53,6 +55,11 @@
     @if (!ReadOnly && ShowSaveButton)
     {
         <button type="button" class="cmsify-form-save-button" @onclick="() => OnSave.InvokeAsync()" disabled="@Busy">@(Busy ? "Saving…" : "Save")</button>
+    }
+    }
+    else if (string.IsNullOrWhiteSpace(Error))
+    {
+        <div class="cmsify-form-loading" role="status">Loading…</div>
     }
 </div>
 </CascadingValue>

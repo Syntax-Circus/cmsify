@@ -26,6 +26,11 @@ public partial class ContentEditForm
     [Parameter] public IReadOnlyDictionary<PrimitiveType, RenderFragment<FieldEditorRenderContext>>? FieldTemplateOverrides { get; set; }
     [Parameter] public Guid? CurrentContentId { get; set; }
     [Parameter] public bool ReadOnly { get; set; }
+    /// <summary>
+    /// False while the host has no content to edit yet: the form then shows a loading message, or only <see cref="Error"/>
+    /// when the load failed, instead of an empty form that can be saved.
+    /// </summary>
+    [Parameter] public bool Ready { get; set; } = true;
     [Parameter] public bool Busy { get; set; }
     [Parameter] public bool ShowSaveButton { get; set; } = true;
     [Parameter] public CmsifyClient? Client { get; set; }

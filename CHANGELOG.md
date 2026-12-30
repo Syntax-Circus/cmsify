@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `ContentEditForm.Ready` (default `true`): set it to `false` while content is still loading to show a loading message instead of the fields and Save button.
+
+### Fixed
+
+- `ContentEditPanel` showed an empty form with a working Save button, and no sign that it was loading, until its content arrived. When the API was rate limiting the client, that lasted for the whole request timeout. It now shows "Loading…" (`cmsify-form-loading`) and offers Save only once every field has loaded. A failed load shows only the error.
+
 ## [0.8.28] - 2026-12-23
 
 ### Added

@@ -1460,7 +1460,7 @@ public sealed class ContentEditPanelTests : BunitContext
             .Add(p => p.ContentId, contentId)
             .Add(p => p.Saved, EventCallback.Factory.Create<ContentItemDetailResponse>(this, c => saved = c)));
 
-        cut.WaitForState(() => cut.FindComponents<TextFieldEditor>().Count == 3, TimeSpan.FromSeconds(10));
+        cut.WaitForState(() => cut.FindComponents<TextFieldEditor>().Count == 3 && cut.FindAll(".cmsify-form-save-button").Count > 0, TimeSpan.FromSeconds(10));
 
         cut.Find(".cmsify-form-save-button").Click();
 
@@ -3547,5 +3547,129 @@ public sealed class ContentEditPanelTests : BunitContext
         capturedVersionUpdateBody.ShouldContain("Privacy");
         capturedVersionUpdateBody.ShouldContain("Epic Torch - Privacy Policy");
         cut.FindAll(".cmsify-form-error").ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("content")]
+    [InlineData("version")]
+    [InlineData("templates")]
+    [InlineData("template")]
+    public async Task ShowsLoadingInsteadOfAnEmptySavableFormUntilTheContentArrives(string slowStep)
+    {
+        var ids = new ExistingContentIds();
+        var handler = new HoldingHandler(request => RespondWithExistingContent(ids, request), request => ids.StepOf(request) == slowStep);
+        var client = new CmsifyClient(
+            new HttpClient(handler) { BaseAddress = new Uri("https://cmsify.test/") }, new CmsifyClientOptions { EnableRetries = false });
+
+        var cut = Render<SyntaxCircus.Cmsify.Components.Client.ContentEditPanel>(parameters => parameters
+            .Add(p => p.Client, client)
+            .Add(p => p.WorkspaceId, ids.WorkspaceId)
+            .Add(p => p.ContentId, ids.ContentId));
+
+        await handler.Held.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken);
+        cut.Find(".cmsify-form-loading").GetAttribute("role").ShouldBe("status");
+        cut.FindAll(".cmsify-form-save-button").ShouldBeEmpty();
+        cut.FindAll("input").ShouldBeEmpty();
+
+        handler.Release();
+
+        cut.WaitForState(() => cut.FindAll("input").Any(i => i.GetAttribute("value") == "Privacy"), TimeSpan.FromSeconds(10));
+        cut.FindAll(".cmsify-form-loading").ShouldBeEmpty();
+        cut.Find(".cmsify-form-save-button").HasAttribute("disabled").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void AFailedLoadShowsTheErrorWithoutAnEmptySavableForm()
+    {
+        var ids = new ExistingContentIds();
+        var client = TestCmsifyClientFactory.Create(request => ids.StepOf(request) == "templates"
+            ? new HttpResponseMessage(System.Net.HttpStatusCode.TooManyRequests)
+            : RespondWithExistingContent(ids, request));
+
+        var cut = Render<SyntaxCircus.Cmsify.Components.Client.ContentEditPanel>(parameters => parameters
+            .Add(p => p.Client, client)
+            .Add(p => p.WorkspaceId, ids.WorkspaceId)
+            .Add(p => p.ContentId, ids.ContentId));
+
+        cut.WaitForState(() => cut.FindAll(".cmsify-form-error").Count > 0, TimeSpan.FromSeconds(10));
+        cut.FindAll(".cmsify-form-loading").ShouldBeEmpty();
+        cut.FindAll(".cmsify-form-save-button").ShouldBeEmpty();
+        cut.FindAll("input").ShouldBeEmpty();
+    }
+
+    private sealed record ExistingContentIds
+    {
+        public Guid WorkspaceId { get; } = Guid.NewGuid();
+        public Guid ContentId { get; } = Guid.NewGuid();
+        public Guid TemplateId { get; } = Guid.NewGuid();
+        public Guid TemplateVersionId { get; } = Guid.NewGuid();
+        public Guid FieldId { get; } = Guid.NewGuid();
+
+        public string? StepOf(HttpRequestMessage request)
+        {
+            var root = $"/api/v1/workspaces/{WorkspaceId}";
+            var path = request.RequestUri!.AbsolutePath;
+            return path == $"{root}/content/{ContentId}" ? "content"
+                : path == $"{root}/content/{ContentId}/versions/1" ? "version"
+                : path == $"{root}/templates" ? "templates"
+                : path == $"{root}/templates/{TemplateId}" ? "template"
+                : null;
+        }
+    }
+
+    private static HttpResponseMessage RespondWithExistingContent(ExistingContentIds ids, HttpRequestMessage request) => ids.StepOf(request) switch
+    {
+        "content" => FakeHttpMessageHandler.Json($$"""
+            { "id": "{{ids.ContentId}}", "templateVersionId": "{{ids.TemplateVersionId}}", "templateName": "Page", "slug": "privacy",
+              "localeCode": null, "translationGroupId": null, "tags": [], "createdAt": "2026-01-01T00:00:00Z",
+              "updatedAt": "2026-01-01T00:00:00Z", "currentlyServingVersion": null, "versions": [] }
+            """),
+        "version" => FakeHttpMessageHandler.Json($$"""
+            { "id": "{{Guid.NewGuid()}}", "contentItemId": "{{ids.ContentId}}", "versionNumber": 1, "status": "Draft",
+              "templateVersionId": "{{ids.TemplateVersionId}}", "templateName": "Page", "slug": "privacy", "localeCode": null,
+              "translationGroupId": null, "effectiveStartAt": null, "effectiveEndAt": null, "publishAt": null, "publishedAt": null,
+              "archivedAt": null, "publishedByUserId": null, "rolledBackFromVersionNumber": null, "tags": [],
+              "createdAt": "2026-01-01T00:00:00Z", "updatedAt": "2026-01-01T00:00:00Z",
+              "fields": [ { "id": "{{Guid.NewGuid()}}", "fieldId": "{{ids.FieldId}}", "fieldKey": "title", "order": 0,
+                            "valueKind": "Text", "textValue": "Privacy" } ] }
+            """),
+        "templates" => FakeHttpMessageHandler.Json($$"""
+            { "items": [ { "id": "{{ids.TemplateId}}", "workspaceId": "{{ids.WorkspaceId}}", "name": "Page", "slug": "page",
+                           "description": null, "isSystem": false, "currentVersionId": "{{ids.TemplateVersionId}}" } ],
+              "page": 1, "pageSize": 50, "totalCount": 1 }
+            """),
+        "template" => FakeHttpMessageHandler.Json($$"""
+            { "id": "{{ids.TemplateId}}", "workspaceId": "{{ids.WorkspaceId}}", "name": "Page", "slug": "page",
+              "description": null, "isSystem": false,
+              "currentVersion": { "id": "{{ids.TemplateVersionId}}", "templateId": "{{ids.TemplateId}}", "versionNumber": 1,
+                "status": "Published", "publishedAt": null, "notes": null, "sections": [],
+                "fields": [ { "id": "{{ids.FieldId}}", "sectionId": null, "key": "title", "label": "Title", "helpText": null,
+                  "order": 0, "isRequired": false, "minOccurrences": 0, "maxOccurrences": null, "isOpen": false,
+                  "compositionMode": "Reference", "primitiveType": "Text", "templateId": null, "allowedTypes": [],
+                  "fieldConfig": null, "componentId": null } ] } }
+            """),
+        _ => throw new InvalidOperationException($"Unexpected request: {request.Method} {request.RequestUri}")
+    };
+
+    // Holds the matching request open until Release, so a test can look at the panel mid-load without racing a delay.
+    private sealed class HoldingHandler(Func<HttpRequestMessage, HttpResponseMessage> respond, Func<HttpRequestMessage, bool> hold) : HttpMessageHandler
+    {
+        private readonly TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Held => held.Task;
+
+        public void Release() => released.TrySetResult();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (hold(request))
+            {
+                held.TrySetResult();
+                await released.Task.WaitAsync(cancellationToken);
+            }
+
+            return respond(request);
+        }
     }
 }

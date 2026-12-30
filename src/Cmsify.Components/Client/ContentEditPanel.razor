@@ -10,7 +10,7 @@
                  OnMediaPickRequested="OpenMediaPickerAsync" OnFilePickRequested="OpenFilePickerAsync"
                  FieldTemplateOverrides="@FieldTemplateOverrides" CurrentContentId="@ContentId" SlugHelpText="@SlugHelpText"
                  Client="@Client" WorkspaceId="@WorkspaceId"
-                 ReadOnly="@ReadOnly" Busy="@busy" MarkdownPreviewRenderer="@MarkdownPreviewRenderer" />
+                 ReadOnly="@ReadOnly" Ready="@ready" Busy="@busy" MarkdownPreviewRenderer="@MarkdownPreviewRenderer" />
 </MediaThumbnailScope>
 
 <MediaPickerPanel Client="@Client" WorkspaceId="@WorkspaceId" Visible="@pickerVisible" MimePrefix="@pickerMimePrefix" MediaUrlResolver="@MediaUrlResolver"
@@ -52,6 +52,8 @@
     private ContentFieldEditorValue? pickerTargetValue;
     private bool pickerIsFileField;
     private bool loaded;
+    // Unlike loaded (load started), this stays false until every field has arrived, and for good when the load fails.
+    private bool ready;
     private bool busy;
 
     protected override async Task OnParametersSetAsync()
@@ -72,6 +74,8 @@
             {
                 await LoadTemplateVersionAsync(TemplateId.Value);
             }
+
+            ready = true;
         }
         catch (Exception ex)
         {
